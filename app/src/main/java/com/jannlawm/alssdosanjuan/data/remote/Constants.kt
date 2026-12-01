@@ -7,7 +7,7 @@ object Constants {
     const val BASE_URL_LIVE = "https://als-sdosanjuan-for-live.onrender.com/api/v1/"
 
     // 2. Local PC Wi-Fi IP address (Physical phone on same Wi-Fi to host PC)
-    const val BASE_URL_DEVICE = "http://192.168.1.15:8000/api/v1/"
+    const val BASE_URL_DEVICE = "http://192.168.1.110:8000/api/v1/"
 
     // 3. Android Studio Emulator (Routes to host PC's localhost:8000)
     const val BASE_URL_EMULATOR = "http://10.0.2.2:8000/api/v1/"

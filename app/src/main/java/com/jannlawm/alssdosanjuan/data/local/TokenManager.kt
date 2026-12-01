@@ -67,8 +67,7 @@ class TokenManager(context: Context) {
     }
 
     fun getBaseUrl(): String {
-        return sharedPreferences.getString("custom_base_url", Constants.DEFAULT_BASE_URL)
-            ?: Constants.DEFAULT_BASE_URL
+        return Constants.DEFAULT_BASE_URL
     }
 
     fun clear() {

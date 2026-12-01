@@ -11,8 +11,8 @@ android {
         applicationId = "com.jannlawm.alssdosanjuan"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "2.4"
+        versionCode = 7
+        versionName = "2.5"
 
         manifestPlaceholders["appName"] = "ALS Mobile LMS"
 
@@ -28,14 +28,16 @@ android {
             dimension = "target"
             manifestPlaceholders["appName"] = "ALS Mobile LMS (Live)"
             buildConfigField("String", "INITIAL_SERVER_URL", "\"https://als-sdosanjuan-for-live.onrender.com/api/v1/\"")
-            buildConfigField("String", "DEMO_MODE_LABEL", "\"Cloud Live (Render)\"")
+            buildConfigField("String", "DEMO_MODE_LABEL", "\"Live Demo\"")
+            buildConfigField("boolean", "IS_LOCAL_ONLY", "false")
         }
         create("local") {
             dimension = "target"
             applicationIdSuffix = ".local"
             manifestPlaceholders["appName"] = "ALS Mobile LMS (Local)"
-            buildConfigField("String", "INITIAL_SERVER_URL", "\"http://192.168.1.15:8000/api/v1/\"")
-            buildConfigField("String", "DEMO_MODE_LABEL", "\"Local PC Wi-Fi\"")
+            buildConfigField("String", "INITIAL_SERVER_URL", "\"http://192.168.1.110:8000/api/v1/\"")
+            buildConfigField("String", "DEMO_MODE_LABEL", "\"Local Only (192.168.1.110)\"")
+            buildConfigField("boolean", "IS_LOCAL_ONLY", "true")
         }
     }
 
