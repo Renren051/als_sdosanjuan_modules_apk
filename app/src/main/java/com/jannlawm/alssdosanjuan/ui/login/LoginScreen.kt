@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
@@ -62,6 +63,7 @@ fun LoginScreen(
     val state by loginViewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     var passwordVisible by remember { mutableStateOf(false) }
+    var showLocalIpDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         loginViewModel.resetState()
@@ -176,8 +178,22 @@ fun LoginScreen(
                         modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                     )
 
-                    // Fixed Environment Badge (Live Demo or Local Only — no server selection needed)
+                    // Environment Badge: Live is locked; Local allows editing Wi-Fi IP only
+                    val currentLocalHost = state.currentServerUrl
+                        .removePrefix("http://")
+                        .removePrefix("https://")
+                        .substringBefore("/")
+                        .substringBefore(":")
                     Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .then(
+                                if (BuildConfig.IS_LOCAL_ONLY) {
+                                    Modifier.clickable { showLocalIpDialog = true }
+                                } else {
+                                    Modifier
+                                }
+                            ),
                         shape = RoundedCornerShape(20.dp),
                         color = Color.White.copy(alpha = 0.08f),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))
@@ -195,11 +211,20 @@ fun LoginScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = BuildConfig.DEMO_MODE_LABEL,
+                                text = if (BuildConfig.IS_LOCAL_ONLY) "Local Only ($currentLocalHost)" else BuildConfig.DEMO_MODE_LABEL,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.85f),
                                 fontWeight = FontWeight.Medium
                             )
+                            if (BuildConfig.IS_LOCAL_ONLY) {
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "Edit Local IP",
+                                    tint = DepEdYellow,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
                         }
                     }
 
@@ -413,7 +438,99 @@ fun LoginScreen(
                 }
             }
         }
+
+        if (BuildConfig.IS_LOCAL_ONLY && showLocalIpDialog) {
+            LocalIpEditDialog(
+                currentUrl = state.currentServerUrl,
+                onDismiss = { showLocalIpDialog = false },
+                onSaveIp = { newIp ->
+                    loginViewModel.setServerUrl(newIp)
+                    showLocalIpDialog = false
+                }
+            )
+        }
     }
+}
+
+@Composable
+fun LocalIpEditDialog(
+    currentUrl: String,
+    onDismiss: () -> Unit,
+    onSaveIp: (String) -> Unit
+) {
+    val initialIp = remember(currentUrl) {
+        currentUrl
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .substringBefore("/")
+            .substringBefore(":")
+    }
+    var ipInput by remember { mutableStateOf(initialIp) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Local Wi-Fi IP Address",
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Enter your PC's Wi-Fi IPv4 address (run 'ipconfig' on your PC) when connected to a different Wi-Fi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = ipInput,
+                    onValueChange = { ipInput = it },
+                    label = { Text("PC Wi-Fi IP (e.g. 192.168.1.110)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                )
+                val trimmed = ipInput.trim()
+                val preview = when {
+                    trimmed.isBlank() -> BuildConfig.INITIAL_SERVER_URL
+                    trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+                    trimmed.contains(":") -> "http://$trimmed/api/v1/"
+                    else -> "http://$trimmed:8000/api/v1/"
+                }
+                Text(
+                    text = "Endpoint: $preview",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSaveIp(ipInput) },
+                enabled = ipInput.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = DepEdBlue, contentColor = Color.White)
+            ) {
+                Text("Save IP")
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(
+                    onClick = { onSaveIp(BuildConfig.INITIAL_SERVER_URL) }
+                ) {
+                    Text("Reset Default")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel")
+                }
+            }
+        }
+    )
 }
 
 @Composable
