@@ -230,11 +230,11 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    // Username / Email / LRN Field
+                    // Email Field
                     OutlinedTextField(
                         value = state.loginId,
                         onValueChange = { loginViewModel.onLoginIdChanged(it) },
-                        label = { Text("Username, Email, or LRN", color = Color.White.copy(alpha = 0.8f)) },
+                        label = { Text("Email Address", color = Color.White.copy(alpha = 0.8f)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Outlined.Person,
@@ -352,30 +352,30 @@ fun LoginScreen(
                     ) {
                         DemoAccountPill(
                             label = "Elementary",
-                            isSelected = state.loginId == "learner_elem",
+                            isSelected = state.loginId == "learner.elem@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("learner_elem", "Password123!")
+                                loginViewModel.fillCredentials("learner.elem@deped.gov.ph", "Password123!")
                             }
                         )
                         DemoAccountPill(
                             label = "Junior High",
-                            isSelected = state.loginId == "learner_jhs",
+                            isSelected = state.loginId == "learner.jhs@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("learner_jhs", "Password123!")
+                                loginViewModel.fillCredentials("learner.jhs@deped.gov.ph", "Password123!")
                             }
                         )
                         DemoAccountPill(
                             label = "BLP",
-                            isSelected = state.loginId == "learner_blp",
+                            isSelected = state.loginId == "learner.blp@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("learner_blp", "Password123!")
+                                loginViewModel.fillCredentials("learner.blp@deped.gov.ph", "Password123!")
                             }
                         )
                         DemoAccountPill(
                             label = "Teacher",
-                            isSelected = state.loginId == "teacher_juan",
+                            isSelected = state.loginId == "juan.delacruz@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("teacher_juan", "Password123!")
+                                loginViewModel.fillCredentials("juan.delacruz@deped.gov.ph", "Password123!")
                             }
                         )
                     }

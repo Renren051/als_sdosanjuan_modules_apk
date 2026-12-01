@@ -70,7 +70,7 @@ fun TeacherStudentDetailSheet(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "LRN: ${student.lrn ?: "Not Assigned"} · ${student.tracking_number ?: student.username}",
+                        text = "LRN: ${student.lrn ?: "Not Assigned"} · ${student.tracking_number ?: student.username ?: student.email ?: "Learner"}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

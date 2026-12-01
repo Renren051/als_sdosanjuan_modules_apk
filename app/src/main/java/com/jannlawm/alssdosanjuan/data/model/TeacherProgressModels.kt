@@ -9,7 +9,7 @@ data class TeacherStudentsResponse(
 data class TeacherStudentItem(
     val id: Int,
     val lrn: String? = null,
-    val username: String,
+    val username: String? = null,
     val full_name: String,
     val email: String? = null,
     val contact_number: String? = null,

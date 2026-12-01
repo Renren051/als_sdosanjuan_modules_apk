@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class LoginUiState(
-    val loginId: String = "learner_elem",
+    val loginId: String = "learner.elem@deped.gov.ph",
     val password: String = "Password123!",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -29,7 +29,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(
         LoginUiState(
-            loginId = "learner_elem",
+            loginId = "learner.elem@deped.gov.ph",
             password = "Password123!",
             currentServerUrl = tokenManager.getBaseUrl()
         )
