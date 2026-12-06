@@ -46,12 +46,44 @@ import com.jannlawm.alssdosanjuan.ui.theme.brandAccentGreen
 import com.jannlawm.alssdosanjuan.ui.theme.isDark
 import java.util.Locale
 
-private val REQUIRED_DOCUMENT_TYPES = listOf(
-    "psa_birth_cert" to "PSA Birth Certificate",
-    "barangay_clearance" to "Barangay Clearance / Residency",
-    "form_137_sf10" to "DepEd Form 137 / SF10",
-    "photo_id" to "2x2 Recent Identification Photo",
-    "portfolio_document" to "Portfolio / Assessment Document"
+private data class DocumentRequirement(
+    val typeKey: String,
+    val title: String,
+    val isMandatory: Boolean,
+    val description: String
+)
+
+private val DOCUMENT_REQUIREMENTS = listOf(
+    DocumentRequirement(
+        typeKey = "psa_birth_cert",
+        title = "PSA Birth Certificate",
+        isMandatory = true,
+        description = "Clear photocopy or digital scan of your Philippine Statistics Authority birth certificate."
+    ),
+    DocumentRequirement(
+        typeKey = "barangay_clearance",
+        title = "Barangay Clearance / Certificate of Residency",
+        isMandatory = true,
+        description = "Issued by your San Juan City Barangay Hall validating your current residency."
+    ),
+    DocumentRequirement(
+        typeKey = "photo_id",
+        title = "2x2 Recent Identification Photo",
+        isMandatory = true,
+        description = "Formal 2x2 photograph with white background for official ALS enrollment records."
+    ),
+    DocumentRequirement(
+        typeKey = "form_137_sf10",
+        title = "DepEd Form 137 / School Form 10 (SF10)",
+        isMandatory = false,
+        description = "Permanent school record from the last formal elementary or high school attended (if applicable)."
+    ),
+    DocumentRequirement(
+        typeKey = "portfolio_document",
+        title = "Learner Portfolio / Prior Learning Document",
+        isMandatory = false,
+        description = "Optional certificates of training, work portfolio, or prior assessment sheets."
+    )
 )
 
 @Composable
@@ -449,20 +481,20 @@ fun StudentProfileAndDocsContent(
                     Spacer(Modifier.height(12.dp))
                     val docsByType = (detail?.documents ?: emptyList()).associateBy { it.document_type }
 
-                    REQUIRED_DOCUMENT_TYPES.forEachIndexed { idx, (typeKey, defaultLabel) ->
-                        val doc = docsByType[typeKey]
+                    DOCUMENT_REQUIREMENTS.forEachIndexed { idx, req ->
+                        val doc = docsByType[req.typeKey]
                         if (idx > 0) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(vertical = 10.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                             )
                         }
                         DocumentChecklistRow(
-                            label = doc?.type_label ?: defaultLabel,
+                            requirement = req,
                             document = doc,
                             isUploading = state.isUploadingDocument,
                             onUploadClick = {
-                                pendingDocType = typeKey
+                                pendingDocType = req.typeKey
                                 filePickerLauncher.launch(arrayOf("application/pdf", "image/*"))
                             }
                         )
@@ -532,7 +564,7 @@ fun StudentProfileAndDocsContent(
 
 @Composable
 private fun DocumentChecklistRow(
-    label: String,
+    requirement: DocumentRequirement,
     document: LearnerDocumentItem?,
     isUploading: Boolean,
     onUploadClick: () -> Unit
@@ -540,7 +572,7 @@ private fun DocumentChecklistRow(
     val accentBlue = MaterialTheme.colorScheme.primary
     val accentGreen = MaterialTheme.colorScheme.brandAccentGreen
     val accentRed = MaterialTheme.colorScheme.tertiary
-    val accentAmber = if (MaterialTheme.colorScheme.isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val accentAmber = if (MaterialTheme.colorScheme.isDark) Color(0xFFFBBF24) else Color(0xFFC2410C)
 
     val statusColor = when (document?.verification_status) {
         "verified" -> accentGreen
@@ -553,7 +585,7 @@ private fun DocumentChecklistRow(
         "pending" -> "Pending Review"
         "needs_resubmission" -> "Resubmit"
         "rejected" -> "Rejected"
-        else -> "Not Submitted"
+        else -> "Not Uploaded"
     }
 
     Row(
@@ -561,9 +593,27 @@ private fun DocumentChecklistRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(2.dp))
+        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(
+                text = document?.type_label ?: requirement.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = if (requirement.isMandatory) "MANDATORY REQUIREMENT" else "OPTIONAL CREDENTIAL",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.5.sp,
+                color = if (requirement.isMandatory) accentAmber else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 1.dp, bottom = 4.dp)
+            )
+            Text(
+                text = requirement.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 16.sp
+            )
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -586,11 +636,12 @@ private fun DocumentChecklistRow(
                 }
             }
             document?.verification_notes?.takeIf { it.isNotBlank() }?.let { note ->
+                val noteColor = if (document.verification_status == "verified") accentGreen else accentRed
                 Text(
                     text = "Note: $note",
                     style = MaterialTheme.typography.labelSmall,
-                    color = accentRed,
-                    modifier = Modifier.padding(top = 2.dp)
+                    color = noteColor,
+                    modifier = Modifier.padding(top = 3.dp)
                 )
             }
         }
