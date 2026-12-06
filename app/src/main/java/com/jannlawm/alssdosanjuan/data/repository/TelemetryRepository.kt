@@ -18,6 +18,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -82,11 +83,63 @@ class TelemetryRepository(private val context: Context) {
         }
     }
 
+    fun getLocalDownloadedModuleIds(): List<Int> {
+        val files = appContext.filesDir.listFiles { f ->
+            f.isFile && f.name.startsWith("module_") && f.name.endsWith(".pdf") && f.length() > 0L
+        } ?: return emptyList()
+        return files.mapNotNull {
+            it.name.removePrefix("module_").removeSuffix(".pdf").toIntOrNull()
+        }
+    }
+
+    suspend fun removeDownloadedModuleOnServer(moduleId: Int): Boolean {
+        return withContext(Dispatchers.IO) {
+            try {
+                val delResp = apiService.removeDownloadedModule(moduleId)
+                if (delResp.isSuccessful && delResp.body()?.success == true) {
+                    return@withContext true
+                }
+                val syncResp = apiService.syncProgress(
+                    SyncProgressRequest(
+                        device_identifier = getDeviceUuid(),
+                        items = emptyList(),
+                        removed_module_ids = listOf(moduleId),
+                        downloaded_module_ids = getLocalDownloadedModuleIds()
+                    )
+                )
+                syncResp.isSuccessful && syncResp.body()?.success == true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    suspend fun syncDownloadedStateToServer(removedModuleIds: List<Int> = emptyList()): Boolean {
+        return withContext(Dispatchers.IO) {
+            try {
+                val activeIds = getLocalDownloadedModuleIds()
+                val response = apiService.syncProgress(
+                    SyncProgressRequest(
+                        device_identifier = getDeviceUuid(),
+                        items = emptyList(),
+                        removed_module_ids = removedModuleIds.ifEmpty { null },
+                        downloaded_module_ids = activeIds
+                    )
+                )
+                response.isSuccessful && response.body()?.success == true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
     suspend fun syncUnsyncedTelemetry(): Boolean {
         return withContext(Dispatchers.IO) {
             try {
+                val learnerRole = TokenManager(appContext).getUserRole()
+                val activeDownloadedIds = getLocalDownloadedModuleIds()
                 val unsynced = dbHelper.getUnsyncedTelemetry()
-                if (unsynced.isNotEmpty()) {
+                if (unsynced.isNotEmpty() || learnerRole.equals("learner", ignoreCase = true)) {
                     val items = unsynced.map {
                         TelemetryItem(
                             module_id = it.moduleId,
@@ -100,11 +153,14 @@ class TelemetryRepository(private val context: Context) {
                     val response = apiService.syncProgress(
                         SyncProgressRequest(
                             device_identifier = getDeviceUuid(),
-                            items = items
+                            items = items,
+                            downloaded_module_ids = activeDownloadedIds
                         )
                     )
                     if (!response.isSuccessful || response.body()?.success != true) return@withContext false
-                    dbHelper.markAsSynced(unsynced.map { it.moduleId })
+                    if (unsynced.isNotEmpty()) {
+                        dbHelper.markAsSynced(unsynced.map { it.moduleId })
+                    }
                 }
 
                 val learnerId = TokenManager(appContext).getUser()?.id

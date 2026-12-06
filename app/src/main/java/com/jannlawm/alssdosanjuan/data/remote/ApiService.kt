@@ -43,6 +43,9 @@ interface ApiService {
     @POST("learner/sync-progress")
     suspend fun syncProgress(@Body request: SyncProgressRequest): Response<SyncProgressResponse>
 
+    @DELETE("learner/modules/{moduleId}/download")
+    suspend fun removeDownloadedModule(@Path("moduleId") moduleId: Int): Response<SyncProgressResponse>
+
     @POST("learner/sync-game-scores")
     suspend fun syncGameScores(@Body request: SyncGameScoresRequest): Response<SyncGameScoresResponse>
 
