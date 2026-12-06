@@ -71,6 +71,13 @@ interface ApiService {
         @Body request: SaveRemarkRequest
     ): Response<SaveRemarkResponse>
 
+    @Multipart
+    @POST("teacher/students/{learnerId}/photo")
+    suspend fun uploadTeacherStudentPhoto(
+        @Path("learnerId") learnerId: Int,
+        @Part photo: MultipartBody.Part
+    ): Response<StudentPhotoUploadResponse>
+
     // 4. Announcements & Learner Profile / Documents
     @GET("announcements")
     suspend fun getAnnouncements(

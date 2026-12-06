@@ -1,6 +1,7 @@
 package com.jannlawm.alssdosanjuan.ui.teacherprogress
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jannlawm.alssdosanjuan.data.model.AnnouncementItem
@@ -30,6 +31,7 @@ data class TeacherProgressUiState(
     val selectedStudentName: String? = null,
     val inspectedStudent: TeacherStudentItem? = null,
     val isSavingRemark: Boolean = false,
+    val isUploadingPhoto: Boolean = false,
     val noticeMessage: String? = null,
     val lastSyncedLabel: String? = null,
     val isLoading: Boolean = false,
@@ -103,6 +105,50 @@ class TeacherProgressViewModel(application: Application) : AndroidViewModel(appl
                         it.copy(
                             isSavingRemark = false,
                             noticeMessage = err.localizedMessage ?: "Failed to save evaluation remarks."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun uploadStudentPhoto(learnerId: Int, photoUri: Uri) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUploadingPhoto = true) }
+            repository.uploadStudentPhoto(learnerId, photoUri).fold(
+                onSuccess = { photoData ->
+                    _uiState.update { state ->
+                        val updatedRaw = state.rawStudents.map { s ->
+                            if (s.id == learnerId) {
+                                s.copy(
+                                    profile_photo_path = photoData.profile_photo_path,
+                                    profile_photo_url = photoData.profile_photo_url
+                                )
+                            } else s
+                        }
+                        val updatedFiltered = applyClcFilter(updatedRaw, state.selectedClcName)
+                        val updatedInspected = state.inspectedStudent?.let { cur ->
+                            if (cur.id == learnerId) {
+                                cur.copy(
+                                    profile_photo_path = photoData.profile_photo_path,
+                                    profile_photo_url = photoData.profile_photo_url
+                                )
+                            } else cur
+                        }
+                        state.copy(
+                            rawStudents = updatedRaw,
+                            students = updatedFiltered,
+                            inspectedStudent = updatedInspected,
+                            isUploadingPhoto = false,
+                            noticeMessage = "Student photo saved & synced."
+                        )
+                    }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isUploadingPhoto = false,
+                            noticeMessage = err.localizedMessage ?: "Failed to upload student photo."
                         )
                     }
                 }

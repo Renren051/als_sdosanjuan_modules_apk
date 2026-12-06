@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.jannlawm.alssdosanjuan.data.model.AnnouncementItem
 import com.jannlawm.alssdosanjuan.data.model.LearnerDocumentItem
 import com.jannlawm.alssdosanjuan.data.model.User
+import com.jannlawm.alssdosanjuan.ui.components.StudentAvatar
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdBlue
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdRed
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdYellow
@@ -341,15 +342,13 @@ fun StudentProfileAndDocsContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(accentBlue.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Outlined.Badge, contentDescription = null, tint = accentBlue)
-                            }
+                            StudentAvatar(
+                                fullName = user.full_name,
+                                photoPath = detail?.profile?.profile_photo_path ?: user.profile?.profile_photo_path,
+                                photoUrl = detail?.profile?.profile_photo_url ?: user.profile?.profile_photo_url,
+                                size = 50.dp,
+                                accentColor = accentBlue
+                            )
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(user.full_name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

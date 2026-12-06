@@ -381,9 +381,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             refreshAnnouncements()
         } else if (tabIndex == 2) {
             refreshStorageStats()
-            if (_uiState.value.enrollmentDetail == null) {
-                loadProfileAndDocuments()
-            }
+            loadProfileAndDocuments()
         }
     }
 

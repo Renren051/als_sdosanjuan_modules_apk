@@ -50,6 +50,7 @@ data class User(
     val email: String,
     val role: String,
     val full_name: String,
+    val profile: UserProfileDetail? = null,
     val latest_enrollment: EnrollmentInfo? = null
 ) {
     val isLearner: Boolean
