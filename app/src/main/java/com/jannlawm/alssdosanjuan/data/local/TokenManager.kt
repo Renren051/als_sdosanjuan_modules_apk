@@ -1,9 +1,10 @@
-﻿package com.jannlawm.alssdosanjuan.data.local
+package com.jannlawm.alssdosanjuan.data.local
 
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
+import com.jannlawm.alssdosanjuan.BuildConfig
 import com.jannlawm.alssdosanjuan.data.model.User
 import com.jannlawm.alssdosanjuan.data.remote.Constants
 
@@ -63,11 +64,15 @@ class TokenManager(context: Context) {
     }
 
     fun saveBaseUrl(url: String) {
-        sharedPreferences.edit().putString("custom_base_url", url).apply()
+        if (!BuildConfig.IS_LOCAL_ONLY) return
+        sharedPreferences.edit().putString("local_base_url", url).apply()
     }
 
     fun getBaseUrl(): String {
-        return sharedPreferences.getString("custom_base_url", Constants.DEFAULT_BASE_URL)
+        if (!BuildConfig.IS_LOCAL_ONLY) {
+            return Constants.DEFAULT_BASE_URL
+        }
+        return sharedPreferences.getString("local_base_url", Constants.DEFAULT_BASE_URL)
             ?: Constants.DEFAULT_BASE_URL
     }
 

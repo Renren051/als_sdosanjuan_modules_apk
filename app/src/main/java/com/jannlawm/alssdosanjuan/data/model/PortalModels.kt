@@ -69,7 +69,9 @@ data class UserProfileDetail(
     val province: String? = null,
     val guardian_name: String? = null,
     val guardian_relationship: String? = null,
-    val emergency_contact_number: String? = null
+    val emergency_contact_number: String? = null,
+    val profile_photo_path: String? = null,
+    val profile_photo_url: String? = null
 )
 
 data class DocumentUploadResponse(
@@ -84,5 +86,17 @@ data class SaveRemarkRequest(
 data class SaveRemarkResponse(
     val success: Boolean,
     val message: String? = null
+)
+
+data class StudentPhotoUploadResponse(
+    val success: Boolean,
+    val message: String? = null,
+    val data: StudentPhotoUploadData? = null
+)
+
+data class StudentPhotoUploadData(
+    val learner_id: Int,
+    val profile_photo_path: String? = null,
+    val profile_photo_url: String? = null
 )
 

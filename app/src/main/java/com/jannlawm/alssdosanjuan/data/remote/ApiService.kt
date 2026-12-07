@@ -43,6 +43,9 @@ interface ApiService {
     @POST("learner/sync-progress")
     suspend fun syncProgress(@Body request: SyncProgressRequest): Response<SyncProgressResponse>
 
+    @DELETE("learner/modules/{moduleId}/download")
+    suspend fun removeDownloadedModule(@Path("moduleId") moduleId: Int): Response<SyncProgressResponse>
+
     @POST("learner/sync-game-scores")
     suspend fun syncGameScores(@Body request: SyncGameScoresRequest): Response<SyncGameScoresResponse>
 
@@ -67,6 +70,13 @@ interface ApiService {
         @Path("learnerId") learnerId: Int,
         @Body request: SaveRemarkRequest
     ): Response<SaveRemarkResponse>
+
+    @Multipart
+    @POST("teacher/students/{learnerId}/photo")
+    suspend fun uploadTeacherStudentPhoto(
+        @Path("learnerId") learnerId: Int,
+        @Part photo: MultipartBody.Part
+    ): Response<StudentPhotoUploadResponse>
 
     // 4. Announcements & Learner Profile / Documents
     @GET("announcements")

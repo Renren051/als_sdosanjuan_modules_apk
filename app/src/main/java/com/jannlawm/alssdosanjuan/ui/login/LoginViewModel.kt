@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class LoginUiState(
-    val loginId: String = "learner_elem",
+    val loginId: String = "learner.elem@deped.gov.ph",
     val password: String = "Password123!",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -29,7 +29,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(
         LoginUiState(
-            loginId = "learner_elem",
+            loginId = "learner.elem@deped.gov.ph",
             password = "Password123!",
             currentServerUrl = tokenManager.getBaseUrl()
         )
@@ -61,11 +61,20 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setServerUrl(newUrl: String) {
-        val trimmed = newUrl.trim().let { if (it.endsWith("/")) it else "$it/" }
-        tokenManager.saveBaseUrl(trimmed)
-        Constants.currentBaseUrl = trimmed
+        val raw = newUrl.trim()
+        if (raw.isBlank()) return
+        val normalized = when {
+            raw.startsWith("http://") || raw.startsWith("https://") -> {
+                val base = raw.trimEnd('/')
+                if (base.endsWith("/api/v1")) "$base/" else "$base/api/v1/"
+            }
+            raw.contains(":") -> "http://$raw/api/v1/"
+            else -> "http://$raw:8000/api/v1/"
+        }
+        tokenManager.saveBaseUrl(normalized)
+        Constants.currentBaseUrl = normalized
         ApiClient.resetClient()
-        _uiState.update { it.copy(currentServerUrl = trimmed, errorMessage = null) }
+        _uiState.update { it.copy(currentServerUrl = normalized, errorMessage = null) }
     }
 
     fun login() {

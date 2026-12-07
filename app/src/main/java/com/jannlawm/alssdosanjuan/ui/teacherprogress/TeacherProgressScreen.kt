@@ -44,6 +44,7 @@ import com.jannlawm.alssdosanjuan.R
 import com.jannlawm.alssdosanjuan.data.model.TeacherModuleProgress
 import com.jannlawm.alssdosanjuan.data.model.TeacherStudentItem
 import com.jannlawm.alssdosanjuan.data.model.User
+import com.jannlawm.alssdosanjuan.ui.components.StudentAvatar
 import com.jannlawm.alssdosanjuan.ui.dashboard.AnnouncementCard
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdBlue
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdRed
@@ -83,7 +84,11 @@ fun TeacherProgressScreen(
         TeacherStudentDetailSheet(
             student = inspected,
             isSavingRemark = state.isSavingRemark,
+            isUploadingPhoto = state.isUploadingPhoto,
             onDismiss = { progressViewModel.closeStudentDetail() },
+            onUploadPhoto = { learnerId, uri ->
+                progressViewModel.uploadStudentPhoto(learnerId, uri)
+            },
             onSaveRemark = { learnerId, remarks ->
                 progressViewModel.saveStudentRemark(learnerId, remarks)
             },
@@ -664,26 +669,13 @@ private fun StudentRosterCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(accentBlue.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val initials = student.full_name
-                            .split(" ")
-                            .filter { it.isNotBlank() }
-                            .take(2)
-                            .map { it.first() }
-                            .joinToString("")
-                        Text(
-                            text = initials.ifBlank { "L" },
-                            fontWeight = FontWeight.Bold,
-                            color = accentBlue,
-                            fontSize = 14.sp
-                        )
-                    }
+                    StudentAvatar(
+                        fullName = student.full_name,
+                        photoPath = student.profile_photo_path,
+                        photoUrl = student.profile_photo_url,
+                        size = 42.dp,
+                        accentColor = accentBlue
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(

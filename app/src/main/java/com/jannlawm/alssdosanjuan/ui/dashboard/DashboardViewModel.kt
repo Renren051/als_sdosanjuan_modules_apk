@@ -13,6 +13,7 @@ import com.jannlawm.alssdosanjuan.data.model.User
 import com.jannlawm.alssdosanjuan.data.repository.LearnerPortalRepository
 import com.jannlawm.alssdosanjuan.data.repository.ModuleRepository
 import com.jannlawm.alssdosanjuan.data.repository.OfflineStorageStats
+import com.jannlawm.alssdosanjuan.data.repository.TelemetryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +54,7 @@ data class DashboardUiState(
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
     private val moduleRepository = ModuleRepository(application)
     private val portalRepository = LearnerPortalRepository(application)
+    private val telemetryRepository = TelemetryRepository(application)
     private val tokenManager = TokenManager(application)
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -155,11 +157,15 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             val storageDeferred = async(Dispatchers.IO) {
                 portalRepository.getStorageStats()
             }
+            val telemetrySyncDeferred = async(Dispatchers.IO) {
+                telemetryRepository.syncUnsyncedTelemetry()
+            }
 
             val strandsResult = strandsDeferred.await()
             val modulesResult = modulesDeferred.await()
             val announcementsResult = announcementsDeferred.await()
             val storageStats = storageDeferred.await()
+            telemetrySyncDeferred.await()
 
             val loadedModules = modulesResult.getOrDefault(_uiState.value.allTrackModules)
             val isOffline = strandsResult.isFailure && modulesResult.isFailure
@@ -304,6 +310,10 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                     state.copy(downloadedModuleIds = remainingDownloadedIds)
                 }
                 applyLocalFilters()
+                refreshStorageStats()
+                viewModelScope.launch {
+                    telemetryRepository.removeDownloadedModuleOnServer(moduleId)
+                }
             } else {
                 _uiState.update {
                     it.copy(errorMessage = "Could not delete the downloaded module from this device.")
@@ -371,9 +381,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             refreshAnnouncements()
         } else if (tabIndex == 2) {
             refreshStorageStats()
-            if (_uiState.value.enrollmentDetail == null) {
-                loadProfileAndDocuments()
-            }
+            loadProfileAndDocuments()
         }
     }
 
@@ -443,10 +451,15 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             val count = portalRepository.clearCompletedModules()
             val stats = portalRepository.getStorageStats()
             refreshDownloadedState()
+            val synced = if (count > 0) telemetryRepository.syncDownloadedStateToServer() else true
             _uiState.update {
                 it.copy(
                     storageStats = stats,
-                    portalNoticeMessage = if (count > 0) "Removed $count completed module PDF(s) to free storage." else "No completed module PDFs found to clear."
+                    portalNoticeMessage = when {
+                        count <= 0 -> "No completed module PDFs found to clear."
+                        synced -> "Removed $count completed module PDF(s) and synced with server."
+                        else -> "Removed $count completed module PDF(s). Will sync when online."
+                    }
                 )
             }
         }
@@ -454,13 +467,23 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun clearAllStorage() {
         viewModelScope.launch {
+            val previousIds = telemetryRepository.getLocalDownloadedModuleIds()
             val count = portalRepository.clearAllDownloadedModules()
             val stats = portalRepository.getStorageStats()
             refreshDownloadedState()
+            val synced = if (count > 0 || previousIds.isNotEmpty()) {
+                telemetryRepository.syncDownloadedStateToServer(removedModuleIds = previousIds)
+            } else {
+                true
+            }
             _uiState.update {
                 it.copy(
                     storageStats = stats,
-                    portalNoticeMessage = if (count > 0) "Cleared all $count downloaded module PDF(s)." else "Offline cache is already empty."
+                    portalNoticeMessage = when {
+                        count <= 0 -> "Offline cache is already empty."
+                        synced -> "Cleared all $count downloaded module PDF(s) and synced with server."
+                        else -> "Cleared all $count downloaded module PDF(s). Will sync when online."
+                    }
                 )
             }
         }

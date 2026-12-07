@@ -2,7 +2,9 @@ package com.jannlawm.alssdosanjuan.data.model
 
 data class SyncProgressRequest(
     val device_identifier: String,
-    val items: List<TelemetryItem>
+    val items: List<TelemetryItem> = emptyList(),
+    val removed_module_ids: List<Int>? = null,
+    val downloaded_module_ids: List<Int>? = null
 )
 
 data class TelemetryItem(

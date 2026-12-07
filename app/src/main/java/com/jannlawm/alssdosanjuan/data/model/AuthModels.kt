@@ -46,10 +46,11 @@ data class EnrollmentInfo(
 data class User(
     val id: Int,
     val lrn: String?,
-    val username: String,
+    val username: String? = null,
     val email: String,
     val role: String,
     val full_name: String,
+    val profile: UserProfileDetail? = null,
     val latest_enrollment: EnrollmentInfo? = null
 ) {
     val isLearner: Boolean

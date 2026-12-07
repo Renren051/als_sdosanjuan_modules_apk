@@ -20,12 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -52,7 +50,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jannlawm.alssdosanjuan.R
 import com.jannlawm.alssdosanjuan.data.model.User
-import com.jannlawm.alssdosanjuan.data.remote.Constants
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdBlue
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdRed
 import com.jannlawm.alssdosanjuan.ui.theme.DepEdYellow
@@ -66,7 +63,7 @@ fun LoginScreen(
     val state by loginViewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     var passwordVisible by remember { mutableStateOf(false) }
-    var showServerDialog by remember { mutableStateOf(false) }
+    var showLocalIpDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         loginViewModel.resetState()
@@ -181,24 +178,23 @@ fun LoginScreen(
                         modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                     )
 
-                    // Server Connection Selector Badge
-                    val serverLabel = when {
-                        state.currentServerUrl.contains("onrender.com") -> "Cloud Live (Render)"
-                        state.currentServerUrl.contains("10.0.2.2") -> "Android Emulator (10.0.2.2)"
-                        state.currentServerUrl.contains("192.168") -> "Local PC Wi-Fi"
-                        else -> "Custom Server"
-                    }
-                    val serverIcon = when {
-                        state.currentServerUrl.contains("onrender.com") -> Icons.Outlined.Cloud
-                        state.currentServerUrl.contains("10.0.2.2") -> Icons.Outlined.PhoneAndroid
-                        state.currentServerUrl.contains("192.168") -> Icons.Outlined.Wifi
-                        else -> Icons.Outlined.Dns
-                    }
-
+                    // Environment Badge: Live is locked; Local allows editing Wi-Fi IP only
+                    val currentLocalHost = state.currentServerUrl
+                        .removePrefix("http://")
+                        .removePrefix("https://")
+                        .substringBefore("/")
+                        .substringBefore(":")
                     Surface(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .clickable { showServerDialog = true },
+                            .then(
+                                if (BuildConfig.IS_LOCAL_ONLY) {
+                                    Modifier.clickable { showLocalIpDialog = true }
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        shape = RoundedCornerShape(20.dp),
                         color = Color.White.copy(alpha = 0.08f),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))
                     ) {
@@ -208,35 +204,37 @@ fun LoginScreen(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                imageVector = serverIcon,
+                                imageVector = if (BuildConfig.IS_LOCAL_ONLY) Icons.Outlined.Wifi else Icons.Outlined.Cloud,
                                 contentDescription = null,
                                 tint = DepEdYellow,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Server: $serverLabel",
+                                text = if (BuildConfig.IS_LOCAL_ONLY) "Local Only ($currentLocalHost)" else BuildConfig.DEMO_MODE_LABEL,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.85f),
                                 fontWeight = FontWeight.Medium
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = "Change Server",
-                                tint = Color.White.copy(alpha = 0.6f),
-                                modifier = Modifier.size(12.dp)
-                            )
+                            if (BuildConfig.IS_LOCAL_ONLY) {
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "Edit Local IP",
+                                    tint = DepEdYellow,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    // Username / Email / LRN Field
+                    // Email Field
                     OutlinedTextField(
                         value = state.loginId,
                         onValueChange = { loginViewModel.onLoginIdChanged(it) },
-                        label = { Text("Username, Email, or LRN", color = Color.White.copy(alpha = 0.8f)) },
+                        label = { Text("Email Address", color = Color.White.copy(alpha = 0.8f)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Outlined.Person,
@@ -354,30 +352,30 @@ fun LoginScreen(
                     ) {
                         DemoAccountPill(
                             label = "Elementary",
-                            isSelected = state.loginId == "learner_elem",
+                            isSelected = state.loginId == "learner.elem@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("learner_elem", "Password123!")
+                                loginViewModel.fillCredentials("learner.elem@deped.gov.ph", "Password123!")
                             }
                         )
                         DemoAccountPill(
                             label = "Junior High",
-                            isSelected = state.loginId == "learner_jhs",
+                            isSelected = state.loginId == "learner.jhs@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("learner_jhs", "Password123!")
+                                loginViewModel.fillCredentials("learner.jhs@deped.gov.ph", "Password123!")
                             }
                         )
                         DemoAccountPill(
                             label = "BLP",
-                            isSelected = state.loginId == "learner_blp",
+                            isSelected = state.loginId == "learner.blp@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("learner_blp", "Password123!")
+                                loginViewModel.fillCredentials("learner.blp@deped.gov.ph", "Password123!")
                             }
                         )
                         DemoAccountPill(
                             label = "Teacher",
-                            isSelected = state.loginId == "teacher_juan",
+                            isSelected = state.loginId == "juan.delacruz@deped.gov.ph",
                             onClick = {
-                                loginViewModel.fillCredentials("teacher_juan", "Password123!")
+                                loginViewModel.fillCredentials("juan.delacruz@deped.gov.ph", "Password123!")
                             }
                         )
                     }
@@ -441,18 +439,98 @@ fun LoginScreen(
             }
         }
 
-        // Server Connection Selection Dialog
-        if (showServerDialog) {
-            ServerConfigDialog(
+        if (BuildConfig.IS_LOCAL_ONLY && showLocalIpDialog) {
+            LocalIpEditDialog(
                 currentUrl = state.currentServerUrl,
-                onDismiss = { showServerDialog = false },
-                onSelectUrl = { newUrl ->
-                    loginViewModel.setServerUrl(newUrl)
-                    showServerDialog = false
+                onDismiss = { showLocalIpDialog = false },
+                onSaveIp = { newIp ->
+                    loginViewModel.setServerUrl(newIp)
+                    showLocalIpDialog = false
                 }
             )
         }
     }
+}
+
+@Composable
+fun LocalIpEditDialog(
+    currentUrl: String,
+    onDismiss: () -> Unit,
+    onSaveIp: (String) -> Unit
+) {
+    val initialIp = remember(currentUrl) {
+        currentUrl
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .substringBefore("/")
+            .substringBefore(":")
+    }
+    var ipInput by remember { mutableStateOf(initialIp) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Local Wi-Fi IP Address",
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Enter your PC's Wi-Fi IPv4 address (run 'ipconfig' on your PC) when connected to a different Wi-Fi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = ipInput,
+                    onValueChange = { ipInput = it },
+                    label = { Text("PC Wi-Fi IP (e.g. 192.168.1.110)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                )
+                val trimmed = ipInput.trim()
+                val preview = when {
+                    trimmed.isBlank() -> BuildConfig.INITIAL_SERVER_URL
+                    trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+                    trimmed.contains(":") -> "http://$trimmed/api/v1/"
+                    else -> "http://$trimmed:8000/api/v1/"
+                }
+                Text(
+                    text = "Endpoint: $preview",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSaveIp(ipInput) },
+                enabled = ipInput.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = DepEdBlue, contentColor = Color.White)
+            ) {
+                Text("Save IP")
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(
+                    onClick = { onSaveIp(BuildConfig.INITIAL_SERVER_URL) }
+                ) {
+                    Text("Reset Default")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel")
+                }
+            }
+        }
+    )
 }
 
 @Composable
@@ -478,156 +556,6 @@ fun DemoAccountPill(
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) DepEdYellow else Color.White.copy(alpha = 0.90f)
         )
-    }
-}
-
-@Composable
-fun ServerConfigDialog(
-    currentUrl: String,
-    onDismiss: () -> Unit,
-    onSelectUrl: (String) -> Unit
-) {
-    var customUrl by remember { mutableStateOf(currentUrl) }
-    var selectedOption by remember {
-        mutableStateOf(
-            when {
-                currentUrl.contains("onrender.com") -> "LIVE"
-                currentUrl.contains("10.0.2.2") -> "EMULATOR"
-                currentUrl.contains("192.168") -> "DEVICE"
-                else -> "CUSTOM"
-            }
-        )
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Backend Server Connection",
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Select backend environment:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                // Option 1: Live Cloud
-                ServerOptionRow(
-                    title = "Cloud Live (Render)",
-                    subtitle = Constants.BASE_URL_LIVE,
-                    isSelected = selectedOption == "LIVE",
-                    onClick = {
-                        selectedOption = "LIVE"
-                        customUrl = Constants.BASE_URL_LIVE
-                    }
-                )
-
-                // Option 2: Local Wi-Fi PC
-                ServerOptionRow(
-                    title = "Local PC Wi-Fi (Host)",
-                    subtitle = Constants.BASE_URL_DEVICE,
-                    isSelected = selectedOption == "DEVICE",
-                    onClick = {
-                        selectedOption = "DEVICE"
-                        customUrl = Constants.BASE_URL_DEVICE
-                    }
-                )
-
-                // Option 3: Emulator
-                ServerOptionRow(
-                    title = "Android Studio Emulator",
-                    subtitle = Constants.BASE_URL_EMULATOR,
-                    isSelected = selectedOption == "EMULATOR",
-                    onClick = {
-                        selectedOption = "EMULATOR"
-                        customUrl = Constants.BASE_URL_EMULATOR
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Custom URL Input
-                OutlinedTextField(
-                    value = customUrl,
-                    onValueChange = {
-                        customUrl = it
-                        selectedOption = "CUSTOM"
-                    },
-                    label = { Text("Active API Endpoint URL") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSelectUrl(customUrl) },
-                colors = ButtonDefaults.buttonColors(containerColor = DepEdBlue)
-            ) {
-                Text("Save & Connect")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-@Composable
-fun ServerOptionRow(
-    title: String,
-    subtitle: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-        color = if (isSelected) DepEdBlue.copy(alpha = 0.12f) else Color.Transparent,
-        border = BorderStroke(
-            1.dp,
-            if (isSelected) DepEdBlue else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = isSelected,
-                onClick = onClick,
-                colors = RadioButtonDefaults.colors(selectedColor = DepEdBlue)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-        }
     }
 }
 
